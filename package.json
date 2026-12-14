@@ -1,9 +1,14 @@
 {
   "name": "dsh-whale-mascot",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "type": "module",
   "description": "Adds an original anime whale mascot to the Web UI: a completion popup, a corner companion, and a home-page mark.",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mikeshi2022/dsh-whale-mascot.git"
+  },
+  "homepage": "https://github.com/mikeshi2022/dsh-whale-mascot#readme",
   "keywords": [
     "dsh",
     "deepseek-harness",

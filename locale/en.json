@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DeepSeek whale mascot",
+    "description": "Adds an original anime whale girl to the interface: a completion popup in the corner, a mascot brand mark on the new-session home, and a collapsible corner companion.",
+    "detail": "docs/DETAIL.md"
+  }
+}

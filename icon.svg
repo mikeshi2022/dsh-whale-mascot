@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Whale girl mascot">
+  <rect width="64" height="64" rx="15" fill="#EEF3FF"/>
+  <g transform="translate(4.1 7.4) scale(0.82)">
+    <path d="M34,4 C18,4 8,15 8,30 C8,38 7,44 5,50 C13,52 21,51 26,47 C24,40 24,34 25,29 L43,29 C44,34 44,40 42,47 C47,51 55,52 63,50 C61,44 60,38 60,30 C60,15 50,4 34,4 Z" fill="#2E46C8"/>
+    <path d="M9,30 C3,27 0,30 0,36 C0,42 5,45 9,42 C11,40 12,35 11,32 Z" fill="#6F8CFF"/>
+    <path d="M59,30 C65,27 68,30 68,36 C68,42 63,45 59,42 C57,40 56,35 57,32 Z" fill="#6F8CFF"/>
+    <path d="M34,10 C22,10 15,20 15,31 C15,42 23,50 34,50 C45,50 53,42 53,31 C53,20 46,10 34,10 Z" fill="#FFE6D5"/>
+    <path d="M15,31 C15,16 23,10 34,10 C45,10 53,16 53,31 C49,25 46,28 43,23 C40,28 37,25 34,27 C31,25 28,28 25,23 C22,28 19,25 15,31 Z" fill="#4D6BFE"/>
+    <path d="M15,32 C12,40 12,46 14,50 C16,52 20,52 21,49 C22,44 21,36 20,31 Z" fill="#4D6BFE"/>
+    <path d="M53,32 C56,40 56,46 54,50 C52,52 48,52 47,49 C46,44 47,36 48,31 Z" fill="#4D6BFE"/>
+    <ellipse cx="26.5" cy="33.5" rx="5.2" ry="6" fill="#FFFFFF"/>
+    <ellipse cx="41.5" cy="33.5" rx="5.2" ry="6" fill="#FFFFFF"/>
+    <circle cx="26.5" cy="34.5" r="4.3" fill="#3F6BFF"/>
+    <circle cx="41.5" cy="34.5" r="4.3" fill="#3F6BFF"/>
+    <circle cx="26.5" cy="35" r="2" fill="#18265E"/>
+    <circle cx="41.5" cy="35" r="2" fill="#18265E"/>
+    <circle cx="25" cy="31.5" r="1.5" fill="#FFFFFF"/>
+    <circle cx="40" cy="31.5" r="1.5" fill="#FFFFFF"/>
+    <ellipse cx="18.5" cy="41" rx="3.2" ry="1.9" fill="#FF9DB4" fill-opacity="0.45"/>
+    <ellipse cx="49.5" cy="41" rx="3.2" ry="1.9" fill="#FF9DB4" fill-opacity="0.45"/>
+    <path d="M30.5,42.5 C32,45.2 36,45.2 37.5,42.5" fill="none" stroke="#C2486A" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M35,10 C36,3.5 42,1.5 45,5" fill="none" stroke="#6F8CFF" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="47" cy="6" r="1.6" fill="#7FE3FF"/>
+    <circle cx="50" cy="11" r="1.1" fill="#7FE3FF"/>
+  </g>
+</svg>

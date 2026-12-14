@@ -66,6 +66,7 @@ window.__ModuleLoader__.load({
       'done.poke.1': '别、别戳啦，好痒！',
       'done.poke.10': '戳了这么多次，你是不是很喜欢我？',
       'done.poke': '戳我一下',
+      'notify.enable': '在别的应用里也提醒 → 开启桌面通知',
       'chip.idle': '鲸娘待机中',
       'chip.busy': '鲸娘发力中…',
       'chip.ask': '有事问你',
@@ -94,6 +95,7 @@ window.__ModuleLoader__.load({
       'done.poke.1': 'Hey, that tickles!',
       'done.poke.10': 'You keep poking me… do you like me that much?',
       'done.poke': 'Poke me',
+      'notify.enable': 'Get notified in other apps → enable desktop notifications',
       'chip.idle': 'Whale girl is idle',
       'chip.busy': 'Whale girl is working…',
       'chip.ask': 'Needs your answer',
@@ -107,6 +109,25 @@ window.__ModuleLoader__.load({
     const DONE_LINES = ['done.line.1', 'done.line.2', 'done.line.3']
     const ASK_LINES = ['done.ask.1', 'done.ask.2', 'done.ask.3']
     const CHIP_LINES = ['chip.hi.1', 'chip.hi.2', 'chip.hi.3', 'chip.hi.4']
+
+    /** Current desktop-notification permission, without requesting it. */
+    function notifyPermission() {
+      try {
+        if (typeof window.Notification === 'undefined') return 'unsupported'
+        return window.Notification.permission
+      } catch (error) {
+        return 'unsupported'
+      }
+    }
+
+    /** Ask for the permission; must be called from a click. */
+    function askNotifyPermission() {
+      try {
+        return Promise.resolve(window.Notification.requestPermission())
+      } catch (error) {
+        return Promise.resolve('denied')
+      }
+    }
 
     const pick = keys => keys[Math.floor(Math.random() * keys.length)]
 
@@ -159,6 +180,7 @@ window.__ModuleLoader__.load({
       const [blinking, setBlinking] = React.useState(false)
       const [typed, setTyped] = React.useState('')
       const [heart, setHeart] = React.useState(0)
+      const [permission, setPermission] = React.useState(notifyPermission)
       const charRef = React.useRef(null)
       const fullLine = t(line)
 
@@ -283,6 +305,15 @@ window.__ModuleLoader__.load({
           note.more > 0 ? h('div', { className: 'wm-card-more' }, t('done.more', { n: note.more })) : null,
           h('div', { className: 'wm-card-line', 'aria-hidden': 'true' }, typed),
           h('span', { className: 'wm-sr' }, fullLine),
+          permission === 'default'
+            ? h('button', {
+                type: 'button',
+                className: 'wm-link',
+                onClick: () => {
+                  askNotifyPermission().then(next => setPermission(next))
+                },
+              }, t('notify.enable'))
+            : null,
           h('div', { className: 'wm-card-actions' },
             showOpen
               ? h('button', { type: 'button', className: 'wm-btn wm-btn-primary', onClick: onOpen }, t('done.open'))
@@ -343,8 +374,35 @@ window.__ModuleLoader__.load({
           setNotice(current => (current !== null && started.indexOf(current.sessionId) >= 0 ? null : current))
         }
         if (finished === null) return
+        const line = pickDoneLine()
         seq.current += 1
-        setNotice({ ...finished, more: count - 1, line: pickDoneLine(), seq: seq.current })
+        setNotice({ ...finished, more: count - 1, line, seq: seq.current })
+
+        // OS-level notice when the reader is in another app or tab. The
+        // in-page card still appears (its timer is paused while hidden), so
+        // returning to the tab shows both.
+        if (window.Notification !== undefined && window.Notification.permission === 'granted'
+            && (document.hidden || !document.hasFocus())) {
+          try {
+            const note = new window.Notification(t('done.title'), {
+              body: [
+                finished.title,
+                t(line),
+                count > 1 ? t('done.more', { n: count - 1 }) : '',
+              ].filter(Boolean).join('\n'),
+              icon: ART_HAPPY,
+              tag: 'dsh-whale-mascot-' + finished.sessionId,
+              requireInteraction: true,
+            })
+            note.onclick = () => {
+              try { window.focus() } catch (error) { /* focus may be refused */ }
+              note.close()
+              try { openSession(finished.sessionId) } catch (error) { /* session may be gone */ }
+            }
+          } catch (error) {
+            /* desktop notifications are best effort */
+          }
+        }
       }, [status, readSession, readPhase])
 
       // Hold while the card is hovered, focused, or the page is hidden: a
@@ -750,6 +808,23 @@ window.__ModuleLoader__.load({
 }
 .wm-card-more { font-size: 12px; line-height: 18px; color: var(--dsw-alias-label-secondary); }
 .wm-card-actions { display: flex; gap: 8px; margin-top: 7px; }
+.wm-link {
+  align-self: flex-start;
+  appearance: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--dsw-alias-state-business-primary);
+  font: inherit;
+  font-size: 11px;
+  line-height: 16px;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+.wm-link:hover { opacity: 0.85; }
+.wm-link:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: 2px; border-radius: 4px; }
 .wm-btn {
   appearance: none;
   padding: 4px 12px;

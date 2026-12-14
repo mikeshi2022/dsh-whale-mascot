@@ -16,7 +16,7 @@
  * jumps. Chrome colors use the theme tokens; the illustration keeps its own.
  */
 window.__ModuleLoader__.load({
-  id: 'dsh-whale-mascot',
+  id: '@local/dsh-whale-mascot',
   factory(require) {
     const React = require('react')
     const h = React.createElement
@@ -51,7 +51,7 @@ window.__ModuleLoader__.load({
     const zh = {
       name: '小鲸娘',
       'done.title': '任务完成啦～',
-      'done.hint': '这一轮已经跑完，点开看看结果吧。',
+      'done.hint': '这一轮已经跑完啦。',
       'done.more': '另有 {n} 个会话也完成了',
       'done.open': '去查看',
       'done.dismiss': '知道啦',
@@ -79,7 +79,7 @@ window.__ModuleLoader__.load({
     const en = {
       name: 'Whale girl',
       'done.title': 'Task complete!',
-      'done.hint': 'This turn has finished. Open the session to see the result.',
+      'done.hint': 'This turn has finished.',
       'done.more': '{n} more sessions also finished',
       'done.open': 'Open',
       'done.dismiss': 'Got it',
@@ -152,7 +152,7 @@ window.__ModuleLoader__.load({
      * card, answers pokes with new lines, and yawns if the card overstays.
      */
     function CompletionCard(props) {
-      const { note, t, onOpen, onDismiss } = props
+      const { note, t, onOpen, onDismiss, showOpen } = props
       const [pose, setPose] = React.useState('happy')
       const [line, setLine] = React.useState(note.line)
       const [hovering, setHovering] = React.useState(false)
@@ -279,7 +279,9 @@ window.__ModuleLoader__.load({
           h('div', { className: 'wm-card-line', 'aria-hidden': 'true' }, typed),
           h('span', { className: 'wm-sr' }, fullLine),
           h('div', { className: 'wm-card-actions' },
-            h('button', { type: 'button', className: 'wm-btn wm-btn-primary', onClick: onOpen }, t('done.open')),
+            showOpen
+              ? h('button', { type: 'button', className: 'wm-btn wm-btn-primary', onClick: onOpen }, t('done.open'))
+              : null,
             h('button', { type: 'button', className: 'wm-btn', onClick: onDismiss }, t('done.dismiss')))))
     }
 
@@ -292,6 +294,18 @@ window.__ModuleLoader__.load({
     function OverlayEntry(props) {
       const { t, readSession, readPhase, openSession } = props
       const status = useStatusSnapshot(props.useSessionStatus, snapshot => snapshot)
+      // Which Session the main view shows, and whether another panel (Settings,
+      // Plugins…) currently covers the conversation. "Go look" only makes
+      // sense when the notice belongs to another Session or the reader is not
+      // on the conversation at all.
+      const currentSessionId = useStatusSnapshot(props.useSessions, state => {
+        for (const id of state.ids) {
+          const row = state.byId[id]
+          if (row !== undefined && (row.retainedBy === undefined ? 0 : row.retainedBy.mainView || 0) > 0) return id
+        }
+        return undefined
+      })
+      const activePanelId = useStatusSnapshot(props.usePanelInfo, info => info.activePanelId)
       const [notice, setNotice] = React.useState(null)
       const cardRef = React.useRef(null)
       const previous = React.useRef(undefined)
@@ -362,16 +376,27 @@ window.__ModuleLoader__.load({
 
       const dismiss = () => { setNotice(null) }
       const open = () => {
-        if (readSession(notice.sessionId) === undefined) {
-          setNotice(null)
-          return
+        // A Session can vanish between the notice and the click; that must
+        // dismiss the card, not throw out of the click handler.
+        try {
+          if (readSession(notice.sessionId) !== undefined) openSession(notice.sessionId)
+        } catch (error) {
+          /* the Session is gone or not openable: just close the notice */
         }
-        openSession(notice.sessionId)
         setNotice(null)
       }
 
+      const watching = currentSessionId === notice.sessionId && activePanelId === null
+
       return h('div', { className: 'wm-dock', ref: cardRef },
-        h(CompletionCard, { key: notice.seq, note: notice, t, onOpen: open, onDismiss: dismiss }))
+        h(CompletionCard, {
+          key: notice.seq,
+          note: notice,
+          t,
+          onOpen: open,
+          onDismiss: dismiss,
+          showOpen: !watching,
+        }))
     }
 
     /** Standing chip in the ambient row below the composer card. */
@@ -459,9 +484,20 @@ window.__ModuleLoader__.load({
         h('span', { className: 'wm-chip-label', 'aria-live': 'polite' }, label))
     }
 
-    /* ------------------------------------------------------------------ *
-     * Stylesheet
-     * ------------------------------------------------------------------ */
+  /* ------------------------------------------------------------------ *
+   * Stylesheet
+   * ------------------------------------------------------------------ */
+
+    // Rounded shoulders + wavy waterline, in objectBoundingBox units. Applied
+    // through clip-path: url(#wm-sea-clip); the <clipPath> is injected in apply().
+    const SEA_CLIP = 'M0.046,0 H0.954 Q1,0 1,0.10 V0.90 '
+      + 'C0.9444,0.84 0.8889,0.96 0.8333,0.90 '
+      + 'C0.7778,0.96 0.7222,0.84 0.6667,0.90 '
+      + 'C0.6111,0.84 0.5556,0.96 0.5,0.90 '
+      + 'C0.4444,0.96 0.3889,0.84 0.3333,0.90 '
+      + 'C0.2778,0.84 0.2222,0.96 0.1667,0.90 '
+      + 'C0.1111,0.96 0.0556,0.84 0,0.90 '
+      + 'V0.10 Q0,0 0.046,0 Z'
 
     const CSS = `
 .wm-dock {
@@ -474,29 +510,50 @@ window.__ModuleLoader__.load({
   gap: 10px;
   pointer-events: none;
   font-family: inherit;
+  filter: drop-shadow(0 16px 30px rgba(24, 38, 92, 0.3));
 }
 .wm-dock > * { pointer-events: auto; }
 .wm-card {
+  position: relative;
   box-sizing: border-box;
   width: 348px;
-  padding: 12px 14px 12px 8px;
-  /* Plain fallbacks first: a browser without color-mix keeps a solid card. */
+  /* Extra bottom padding leaves room for the wavy waterline + its glow. */
+  padding: 12px 14px 24px 8px;
+  /* Plain fallbacks first: without color-mix or the clipPath this is still a
+     solid rounded card. */
   border: 1px solid var(--dsw-alias-border-l1);
-  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 38%, var(--dsw-alias-border-l1));
-  border-radius: 16px;
+  border: 1px solid color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, var(--dsw-alias-border-l1));
+  border-radius: 18px;
   background: var(--dsw-alias-bg-overlay);
   background:
-    linear-gradient(135deg, color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, transparent) 0%, transparent 52%),
-    radial-gradient(124% 148% at 0% 2%, color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent) 0%, transparent 62%),
-    radial-gradient(96% 124% at 104% 130%, color-mix(in srgb, var(--dsw-alias-state-business-tertiary) 75%, transparent) 0%, transparent 68%),
-    var(--dsw-alias-bg-overlay);
-  box-shadow: 0 16px 40px rgba(24, 38, 92, 0.18);
+    radial-gradient(130% 130% at 8% -10%, color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent) 0%, transparent 62%),
+    linear-gradient(180deg,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, var(--dsw-alias-bg-overlay)) 0%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 15%, var(--dsw-alias-bg-overlay)) 52%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, var(--dsw-alias-bg-overlay)) 100%);
+  /* Rounded shoulders, wavy waterline: the outline is an SVG clipPath injected
+     by apply(); it replaces the box shadow, which drop-shadow on the dock
+     draws from the clipped silhouette instead. */
+  clip-path: url(#wm-sea-clip);
   overflow: hidden;
   display: flex;
   align-items: center;
   gap: 12px;
   animation: wm-pop 260ms cubic-bezier(0.18, 0.86, 0.32, 1.15);
 }
+.wm-card::before {
+  content: '';
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -30px;
+  height: 70px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent);
+  filter: blur(12px);
+  pointer-events: none;
+}
+.wm-card > * { position: relative; z-index: 1; }
 .wm-card::after {
   content: '';
   position: absolute;
@@ -733,6 +790,28 @@ window.__ModuleLoader__.load({
         }, 'whale-mascot: stylesheet')
 
         ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'whale-mascot: dictionaries')
+
+        // The wave-shaped card outline lives in a document-level SVG; keep it
+        // tied to this plugin's lifetime so a reload leaves nothing behind.
+        ctx.effect(() => {
+          const svgNS = 'http://www.w3.org/2000/svg'
+          const svg = document.createElementNS(svgNS, 'svg')
+          svg.setAttribute('aria-hidden', 'true')
+          svg.setAttribute('width', '0')
+          svg.setAttribute('height', '0')
+          svg.style.position = 'absolute'
+          const defs = document.createElementNS(svgNS, 'defs')
+          const clip = document.createElementNS(svgNS, 'clipPath')
+          clip.setAttribute('id', 'wm-sea-clip')
+          clip.setAttribute('clipPathUnits', 'objectBoundingBox')
+          const path = document.createElementNS(svgNS, 'path')
+          path.setAttribute('d', SEA_CLIP)
+          clip.appendChild(path)
+          defs.appendChild(clip)
+          svg.appendChild(defs)
+          document.body.appendChild(svg)
+          return () => { svg.remove() }
+        }, 'whale-mascot: sea clip path')
 
         const readSession = sessionId => ctx.sessions.list.getSnapshot().byId[sessionId]
         const readPhase = () => ctx.sessions.list.getSnapshot().phase

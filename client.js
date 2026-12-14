@@ -252,6 +252,11 @@ window.__ModuleLoader__.load({
         onMouseLeave: () => { untrack(); settle() },
         onMouseMove: track,
       },
+        h('span', { className: 'wm-surface' }),
+        h('span', { className: 'wm-ray wm-ray-a' }),
+        h('span', { className: 'wm-ray wm-ray-b' }),
+        h('span', { className: 'wm-fish wm-fish-a' }),
+        h('span', { className: 'wm-fish wm-fish-b' }),
         h('div', { className: 'wm-card-char', ref: charRef },
           h('span', { className: 'wm-bub wm-bub-a' }),
           h('span', { className: 'wm-bub wm-bub-b' }),
@@ -488,16 +493,17 @@ window.__ModuleLoader__.load({
    * Stylesheet
    * ------------------------------------------------------------------ */
 
-    // Rounded shoulders + wavy waterline, in objectBoundingBox units. Applied
-    // through clip-path: url(#wm-sea-clip); the <clipPath> is injected in apply().
-    const SEA_CLIP = 'M0.046,0 H0.954 Q1,0 1,0.10 V0.90 '
-      + 'C0.9444,0.84 0.8889,0.96 0.8333,0.90 '
-      + 'C0.7778,0.96 0.7222,0.84 0.6667,0.90 '
-      + 'C0.6111,0.84 0.5556,0.96 0.5,0.90 '
-      + 'C0.4444,0.96 0.3889,0.84 0.3333,0.90 '
-      + 'C0.2778,0.84 0.2222,0.96 0.1667,0.90 '
-      + 'C0.1111,0.96 0.0556,0.84 0,0.90 '
-      + 'V0.10 Q0,0 0.046,0 Z'
+    // Wavy water surface on top, rounded bottom corners, in objectBoundingBox
+    // units. Applied through clip-path: url(#wm-sea-clip); the <clipPath> is
+    // injected in apply().
+    const SEA_CLIP = 'M0,0.075 '
+      + 'C0.0556,0.105 0.1111,0.045 0.1667,0.075 '
+      + 'C0.2222,0.045 0.2778,0.105 0.3333,0.075 '
+      + 'C0.3889,0.105 0.4444,0.045 0.5,0.075 '
+      + 'C0.5556,0.045 0.6111,0.105 0.6667,0.075 '
+      + 'C0.7222,0.105 0.7778,0.045 0.8333,0.075 '
+      + 'C0.8889,0.045 0.9444,0.105 1,0.075 '
+      + 'V0.90 Q1,1 0.954,1 H0.046 Q0,1 0,0.90 Z'
 
     const CSS = `
 .wm-dock {
@@ -517,8 +523,9 @@ window.__ModuleLoader__.load({
   position: relative;
   box-sizing: border-box;
   width: 348px;
-  /* Extra bottom padding leaves room for the wavy waterline + its glow. */
-  padding: 12px 14px 24px 8px;
+  /* Top padding clears the wave crests; bottom padding leaves room for the
+     glow and bubbles. */
+  padding: 20px 14px 24px 8px;
   /* Plain fallbacks first: without color-mix or the clipPath this is still a
      solid rounded card. */
   border: 1px solid var(--dsw-alias-border-l1);
@@ -528,12 +535,11 @@ window.__ModuleLoader__.load({
   background:
     radial-gradient(130% 130% at 8% -10%, color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent) 0%, transparent 62%),
     linear-gradient(180deg,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 8%, var(--dsw-alias-bg-overlay)) 0%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 15%, var(--dsw-alias-bg-overlay)) 52%,
-      color-mix(in srgb, var(--dsw-alias-state-business-primary) 34%, var(--dsw-alias-bg-overlay)) 100%);
-  /* Rounded shoulders, wavy waterline: the outline is an SVG clipPath injected
-     by apply(); it replaces the box shadow, which drop-shadow on the dock
-     draws from the clipped silhouette instead. */
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 10%, var(--dsw-alias-bg-overlay)) 0%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 18%, var(--dsw-alias-bg-overlay)) 55%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, var(--dsw-alias-bg-overlay)) 100%);
+  /* Wavy water surface on top: the outline is an SVG clipPath injected by
+     apply(); drop-shadow on the dock draws the shadow from this silhouette. */
   clip-path: url(#wm-sea-clip);
   overflow: hidden;
   display: flex;
@@ -553,19 +559,51 @@ window.__ModuleLoader__.load({
   filter: blur(12px);
   pointer-events: none;
 }
-.wm-card > * { position: relative; z-index: 1; }
-.wm-card::after {
-  content: '';
+/* Scrolling wave crests just under the water surface. */
+.wm-surface {
   position: absolute;
-  left: 20px;
-  right: 20px;
+  left: 0;
+  right: 0;
   top: 0;
-  height: 2px;
-  border-radius: 0 0 3px 3px;
-  background: linear-gradient(90deg, transparent, var(--dsw-alias-state-business-primary), transparent);
-  opacity: 0.5;
+  height: 22px;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='22' viewBox='0 0 120 22'><path d='M0 12 C15 4 30 4 45 12 C60 20 75 20 90 12 C105 4 120 4 120 12' fill='none' stroke='white' stroke-opacity='0.55' stroke-width='1.3'/></svg>");
+  background-repeat: repeat-x;
+  background-size: 120px 22px;
+  opacity: 0.45;
   pointer-events: none;
+  animation: wm-drift 14s linear infinite;
 }
+/* Light shafts from the surface. */
+.wm-ray {
+  position: absolute;
+  top: -20px;
+  width: 64px;
+  height: 130%;
+  background: linear-gradient(180deg, color-mix(in srgb, var(--dsw-alias-state-business-primary) 40%, #FFFFFF) 0%, transparent 72%);
+  opacity: 0.14;
+  filter: blur(5px);
+  transform: rotate(18deg);
+  transform-origin: top center;
+  pointer-events: none;
+  animation: wm-ray 8s ease-in-out infinite alternate;
+}
+.wm-ray-a { left: 12%; }
+.wm-ray-b { left: 44%; width: 44px; opacity: 0.1; animation-delay: -4s; }
+/* Two tiny fish drifting behind the text. */
+.wm-fish {
+  position: absolute;
+  left: -14%;
+  width: 22px;
+  height: 11px;
+  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 70%, transparent);
+  -webkit-mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'><path d='M1 6 C6 1 14 1 19 6 C14 11 6 11 1 6 Z M19 6 l5 -4 v8 z' fill='white'/></svg>") center / contain no-repeat;
+  mask: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 12'><path d='M1 6 C6 1 14 1 19 6 C14 11 6 11 1 6 Z M19 6 l5 -4 v8 z' fill='white'/></svg>") center / contain no-repeat;
+  opacity: 0.28;
+  pointer-events: none;
+  animation: wm-swim 16s linear infinite;
+}
+.wm-fish-a { top: 40%; }
+.wm-fish-b { top: 64%; width: 15px; height: 8px; opacity: 0.18; animation-duration: 24s; animation-delay: -9s; }
 .wm-card-char {
   position: relative;
   flex: none;
@@ -573,6 +611,18 @@ window.__ModuleLoader__.load({
   height: 100px;
   transform: translate(var(--wm-px, 0px), var(--wm-py, 0px));
   transition: transform 140ms ease-out;
+}
+.wm-card-char::after {
+  content: '';
+  position: absolute;
+  left: 16%;
+  right: 16%;
+  bottom: 2px;
+  height: 8px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 18%, transparent);
+  filter: blur(3px);
+  pointer-events: none;
 }
 .wm-char-btn {
   position: relative;
@@ -611,7 +661,12 @@ window.__ModuleLoader__.load({
   position: absolute;
   border-radius: 50%;
   background: var(--dsw-alias-state-business-primary);
-  background: color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent);
+  background:
+    radial-gradient(circle at 35% 30%,
+      color-mix(in srgb, #FFFFFF 55%, transparent) 0%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 55%, transparent) 48%,
+      color-mix(in srgb, var(--dsw-alias-state-business-primary) 30%, transparent) 100%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--dsw-alias-state-business-primary) 45%, transparent);
   opacity: 0;
   pointer-events: none;
 }
@@ -638,6 +693,7 @@ window.__ModuleLoader__.load({
 }
 .wm-bubble {
   position: relative;
+  z-index: 1;
   flex: 1;
   min-width: 0;
   display: flex;
@@ -746,6 +802,18 @@ window.__ModuleLoader__.load({
   from { opacity: 0; transform: translateY(8px) scale(0.97); }
   to { opacity: 1; transform: translateY(0) scale(1); }
 }
+@keyframes wm-drift {
+  from { background-position-x: 0; }
+  to { background-position-x: -120px; }
+}
+@keyframes wm-ray {
+  from { transform: rotate(18deg) translateX(-6px); }
+  to { transform: rotate(18deg) translateX(8px); }
+}
+@keyframes wm-swim {
+  from { transform: translateX(0); }
+  to { transform: translateX(430px); }
+}
 @keyframes wm-char-in {
   from { opacity: 0; transform: translateY(12px) scale(0.92); }
   to { opacity: 1; transform: translateY(0) scale(1); }
@@ -772,7 +840,7 @@ window.__ModuleLoader__.load({
   .wm-card-char { width: 84px; height: 84px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .wm-card, .wm-char-btn img, .wm-spark, .wm-bub, .wm-heart { animation: none !important; }
+  .wm-card, .wm-char-btn img, .wm-spark, .wm-bub, .wm-heart, .wm-surface, .wm-ray, .wm-fish { animation: none !important; }
   .wm-char-btn img { transition: none; }
   .wm-card-char { transition: none; }
 }

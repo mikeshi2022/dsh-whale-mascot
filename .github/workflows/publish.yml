@@ -1,7 +1,7 @@
 # Publish on a version tag using npm Trusted Publishing (OIDC) — no long-lived
 # token, no 2FA code. One-time setup on npmjs.com:
 #   package dsh-whale-mascot → Settings → Trusted Publishing → GitHub Actions
-#   → owner: OWNER, repository: dsh-whale-mascot, workflow: publish.yml
+#   → owner: mikeshi2022, repository: dsh-whale-mascot, workflow: publish.yml
 # Then: bump package.json "version", commit, `git tag v1.0.1 && git push --tags`.
 name: publish
 
